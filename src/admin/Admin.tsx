@@ -104,38 +104,38 @@ function Shell({ children, right }: { children: ReactNode; right?: ReactNode }) 
 
 function Login() {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [password, setPassword] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "error">("idle");
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setState("sending");
-    const { error } = await supabase!.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/admin` },
-    });
-    setState(error ? "error" : "sent");
+    const { error } = await supabase!.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    setState(error ? "error" : "idle");
   }
 
   return (
     <Shell>
       <form className="a-login" onSubmit={handleSubmit}>
         <h1>Entrar</h1>
-        {state === "sent" ? (
-          <p>
-            Te mandamos un enlace a <b>{email}</b>. Ábrelo en este mismo dispositivo para entrar.
-          </p>
-        ) : (
-          <>
-            <label>
-              <span>Correo</span>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
-            </label>
-            <button className="btn full" disabled={state === "sending"}>
-              {state === "sending" ? "Enviando…" : "Enviarme enlace de acceso"}
-            </button>
-            {state === "error" && <p className="a-error">No se pudo enviar. Revisa que el correo tenga acceso.</p>}
-          </>
-        )}
+        <label>
+          <span>Correo</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+        </label>
+        <label>
+          <span>Contraseña</span>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        <button className="btn full" disabled={state === "sending"}>
+          {state === "sending" ? "Entrando…" : "Entrar"}
+        </button>
+        {state === "error" && <p className="a-error">Correo o contraseña incorrectos.</p>}
       </form>
     </Shell>
   );
