@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CONFIG } from "../config";
-import { seatsLabel, useSeats } from "./Seats";
+import { CONFIG, formatMxn, formatShortDate } from "../config";
+import { isEarlyBird, seatsLabel, useSeats } from "./Seats";
 import { ERROR_MESSAGES, reserve, supabase, type Reservation } from "../lib/supabase";
 import { Ticket, type Registration } from "./Ticket";
 import { Turnstile, turnstileEnabled } from "./Turnstile";
@@ -96,7 +96,7 @@ export function Reserve() {
       reservation = result.data;
       seats.refresh();
     } else {
-      reservation = { ref: localRef(name), amount: CONFIG.deposit * form.seats };
+      reservation = { ref: localRef(name), amount: seats.price * form.seats };
     }
 
     setRegistration({
@@ -117,6 +117,7 @@ export function Reserve() {
   }
 
   const taken = seats.capacity - seats.available;
+  const earlyBird = isEarlyBird(seats);
 
   return (
     <section className="reserve section" id="reserve" ref={sectionRef}>
@@ -188,6 +189,15 @@ export function Reserve() {
                   <span>¿Algo que debamos saber? (opcional)</span>
                   <textarea value={form.note} onChange={bind("note")} maxLength={1000} />
                 </label>
+                <div className="total">
+                  <span>
+                    Total · {form.seats} × {formatMxn(seats.price)}
+                    {earlyBird && seats.early_bird_until && (
+                      <small> Precio early bird hasta el {formatShortDate(seats.early_bird_until)}</small>
+                    )}
+                  </span>
+                  <b>{formatMxn(seats.price * form.seats)}</b>
+                </div>
                 <label className="honeypot" aria-hidden="true">
                   <span>Sitio web</span>
                   <input value={form.website} onChange={bind("website")} tabIndex={-1} autoComplete="off" />

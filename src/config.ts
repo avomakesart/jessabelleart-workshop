@@ -5,11 +5,12 @@ export const CONFIG = {
   accountHolder: "Jessica", // name as shown in Nu
   clabe: "638180000000000000", // Nu CLABE (18 digits)
   whatsapp: "523312345678", // country code included, no + or spaces
-  price: 650, // per seat, MXN
 
   // With Supabase, these come from the `workshops` table.
   // They're only used when env vars are missing (static mode).
-  deposit: 650,
+  regularPrice: 650, // per seat, MXN
+  earlyBirdPrice: 555,
+  earlyBirdUntil: "2027-01-05T23:59:59-06:00",
   capacity: 12,
   reserved: 5,
   maxPerPerson: 3,
@@ -17,7 +18,7 @@ export const CONFIG = {
   date: "Sábado 17 de enero",
   time: "16:00 – 19:00",
   location: "Guadalajara, Jal.",
-  title: { before: "Jardín nocturno: ", emphasis: "cortar", after: ", pegar, soñar" },
+  title: { before: "El Arte de Comenzar: ", emphasis: "cortar", after: ", pegar y soñar" },
   intro:
     "Una tarde para hacer collage a mano con láminas de pintura antigua, flores, aves y polillas. Vas a componer tu propia escena entre lo bello y lo inquietante, sin necesidad de experiencia previa.",
   steps: [
@@ -44,4 +45,6 @@ export const CONFIG = {
 } as const;
 
 export const formatMxn = (v: number) => `$${v.toLocaleString("es-MX")} MXN`;
+export const formatShortDate = (iso: string) =>
+  new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" }).format(new Date(iso));
 export const formatClabe = (c: string) => c.replace(/(\d{3})(\d{3})(\d{11})(\d)/, "$1 $2 $3 $4");

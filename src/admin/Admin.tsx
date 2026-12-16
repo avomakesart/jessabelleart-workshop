@@ -26,7 +26,9 @@ type Workshop = {
   id: string;
   name: string;
   capacity: number;
-  deposit: number;
+  regular_price: number;
+  early_bird_price: number | null;
+  early_bird_until: string | null;
   max_per_person: number;
   hold_hours: number;
   is_open: boolean;
@@ -287,6 +289,13 @@ function Dashboard({ email }: { email: string }) {
             <h1>{workshop?.name ?? "Taller"}</h1>
           )}
           {workshop && !workshop.is_open && <span className="a-badge cancelled">Registro cerrado</span>}
+          {workshop?.early_bird_price != null &&
+            workshop.early_bird_until &&
+            Date.now() < new Date(workshop.early_bird_until).getTime() && (
+              <span className="a-badge pending">
+                Early bird {money(workshop.early_bird_price)} hasta {dateFormat.format(new Date(workshop.early_bird_until))}
+              </span>
+            )}
         </div>
         <div className="a-actions">
           <button className="a-ghost" onClick={load}>
@@ -434,22 +443,39 @@ function Stat({ value, total, label, accent }: { value: string; total?: number; 
   );
 }
 
+/** ISO timestamp → value for <input type="datetime-local"> in the browser's timezone. */
+function toLocalInput(iso: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function Settings({ workshop, onSaved }: { workshop: Workshop; onSaved: () => void }) {
   const [draft, setDraft] = useState(workshop);
+  const [earlyBirdInput, setEarlyBirdInput] = useState(toLocalInput(workshop.early_bird_until));
   const [message, setMessage] = useState("");
-  useEffect(() => setDraft(workshop), [workshop]);
+  useEffect(() => {
+    setDraft(workshop);
+    setEarlyBirdInput(toLocalInput(workshop.early_bird_until));
+  }, [workshop]);
 
   const bindNumber = (field: keyof Workshop) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [field]: Math.max(0, Number(e.target.value) || 0) }));
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (draft.early_bird_price !== null && draft.early_bird_price >= draft.regular_price) {
+      return setMessage("El precio early bird debe ser menor al precio normal.");
+    }
     setMessage("Guardando…");
     const { error } = await supabase!
       .from("workshops")
       .update({
         capacity: Math.max(1, draft.capacity),
-        deposit: draft.deposit,
+        regular_price: draft.regular_price,
+        early_bird_price: draft.early_bird_price,
+        early_bird_until: earlyBirdInput ? new Date(earlyBirdInput).toISOString() : null,
         max_per_person: Math.max(1, draft.max_per_person),
         hold_hours: Math.max(1, draft.hold_hours),
         is_open: draft.is_open,
@@ -462,12 +488,27 @@ function Settings({ workshop, onSaved }: { workshop: Workshop; onSaved: () => vo
   return (
     <form className="a-settings" onSubmit={handleSubmit}>
       <label>
-        <span>Cupo total</span>
-        <input type="number" min={1} value={draft.capacity} onChange={bindNumber("capacity")} />
+        <span>Precio normal (MXN)</span>
+        <input type="number" min={0} value={draft.regular_price} onChange={bindNumber("regular_price")} />
       </label>
       <label>
-        <span>Apartado por lugar (MXN)</span>
-        <input type="number" min={0} value={draft.deposit} onChange={bindNumber("deposit")} />
+        <span>Precio early bird (MXN, vacío = sin early bird)</span>
+        <input
+          type="number"
+          min={0}
+          value={draft.early_bird_price ?? ""}
+          onChange={(e) =>
+            setDraft((d) => ({ ...d, early_bird_price: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) }))
+          }
+        />
+      </label>
+      <label>
+        <span>Early bird hasta</span>
+        <input type="datetime-local" value={earlyBirdInput} onChange={(e) => setEarlyBirdInput(e.target.value)} />
+      </label>
+      <label>
+        <span>Cupo total</span>
+        <input type="number" min={1} value={draft.capacity} onChange={bindNumber("capacity")} />
       </label>
       <label>
         <span>Máx. lugares por persona</span>

@@ -1,10 +1,11 @@
-import { CONFIG, formatMxn } from "../config";
-import { seatsLabel, useSeats } from "./Seats";
+import { CONFIG, formatMxn, formatShortDate } from "../config";
+import { isEarlyBird, seatsLabel, useSeats } from "./Seats";
 import { Moths } from "./Moths";
 
 export function Hero() {
   const seats = useSeats();
-  const facts = [CONFIG.date, CONFIG.time, CONFIG.location, formatMxn(CONFIG.price)];
+  const earlyBird = isEarlyBird(seats);
+  const facts = [CONFIG.date, CONFIG.time, CONFIG.location];
   return (
     <div className="hero-band">
       <header className="wrap hero">
@@ -20,7 +21,17 @@ export function Hero() {
             {facts.map((f) => (
               <li key={f}>{f}</li>
             ))}
+            <li className={earlyBird ? "price early" : "price"}>
+              {formatMxn(seats.price)}
+              {earlyBird && <small> early bird</small>}
+            </li>
           </ul>
+          {earlyBird && seats.early_bird_until && (
+            <p className="price-note">
+              Precio early bird hasta el {formatShortDate(seats.early_bird_until)}. Después,{" "}
+              {formatMxn(seats.regular_price)}.
+            </p>
+          )}
           <div className="hero-cta">
             <a className="btn" href="#reserve">
               Apartar mi lugar

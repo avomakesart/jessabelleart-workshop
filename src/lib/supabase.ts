@@ -10,7 +10,10 @@ export type SeatStatus = {
   capacity: number;
   available: number;
   max_per_person: number;
-  deposit: number;
+  price: number; // per-seat price right now (early bird or regular)
+  regular_price: number;
+  early_bird_price: number | null;
+  early_bird_until: string | null; // ISO timestamp
   is_open: boolean;
 };
 
