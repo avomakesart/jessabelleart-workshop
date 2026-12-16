@@ -1,7 +1,7 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
-import "./styles.css";
+import "./index.css";
 
 const Admin = lazy(() => import("./admin/Admin"));
 const isAdmin = /\/admin\/?$/.test(location.pathname);
