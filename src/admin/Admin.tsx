@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { CONFIG, formatMxn } from "../config";
 import { supabase } from "../lib/supabase";
@@ -55,12 +48,7 @@ const STATUS_LABELS: Record<DisplayStatus, string> = {
   cancelled: "Cancelado",
 };
 
-const dateFormat = new Intl.DateTimeFormat("es-MX", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+const dateFormat = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const money = (v: number) => `$${v.toLocaleString("es-MX")}`;
 const firstName = (name: string) => name.split(" ")[0];
 
@@ -79,19 +67,14 @@ export default function Admin() {
       setSession(data.session);
       setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) =>
-      setSession(s),
-    );
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
 
   if (!supabase)
     return (
       <Shell>
-        <p className="a-message">
-          Falta configurar Supabase (VITE_SUPABASE_URL y
-          VITE_SUPABASE_ANON_KEY).
-        </p>
+        <p className="a-message">Falta configurar Supabase (VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY).</p>
       </Shell>
     );
   if (!ready)
@@ -103,13 +86,7 @@ export default function Admin() {
   return session ? <Dashboard email={session.user.email ?? ""} /> : <Login />;
 }
 
-function Shell({
-  children,
-  right,
-}: {
-  children: ReactNode;
-  right?: ReactNode;
-}) {
+function Shell({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="a-root">
       <header className="a-top">
@@ -125,19 +102,14 @@ function Shell({
 
 function Login() {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">(
-    "idle",
-  );
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setState("sending");
     const { error } = await supabase!.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: {
-        shouldCreateUser: false,
-        emailRedirectTo: `${location.origin}/admin`,
-      },
+      options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/admin` },
     });
     setState(error ? "error" : "sent");
   }
@@ -148,29 +120,18 @@ function Login() {
         <h1>Entrar</h1>
         {state === "sent" ? (
           <p>
-            Te mandamos un enlace a <b>{email}</b>. Ábrelo en este mismo
-            dispositivo para entrar.
+            Te mandamos un enlace a <b>{email}</b>. Ábrelo en este mismo dispositivo para entrar.
           </p>
         ) : (
           <>
             <label>
               <span>Correo</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                required
-              />
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
             </label>
             <button className="btn full" disabled={state === "sending"}>
               {state === "sending" ? "Enviando…" : "Enviarme enlace de acceso"}
             </button>
-            {state === "error" && (
-              <p className="a-error">
-                No se pudo enviar. Revisa que el correo tenga acceso.
-              </p>
-            )}
+            {state === "error" && <p className="a-error">No se pudo enviar. Revisa que el correo tenga acceso.</p>}
           </>
         )}
       </form>
@@ -196,11 +157,7 @@ function Dashboard({ email }: { email: string }) {
   const load = useCallback(async () => {
     const [w, r] = await Promise.all([
       sb.from("workshops").select("*").order("id"),
-      sb
-        .from("registrations")
-        .select("*")
-        .eq("workshop_id", workshopId)
-        .order("created_at", { ascending: false }),
+      sb.from("registrations").select("*").eq("workshop_id", workshopId).order("created_at", { ascending: false }),
     ]);
     if (w.error || r.error) return setError("No se pudieron cargar los datos.");
     setError("");
@@ -217,10 +174,7 @@ function Dashboard({ email }: { email: string }) {
     load();
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
-    const id = setInterval(
-      () => document.visibilityState === "visible" && load(),
-      60_000,
-    );
+    const id = setInterval(() => document.visibilityState === "visible" && load(), 60_000);
     return () => {
       window.removeEventListener("focus", onFocus);
       clearInterval(id);
@@ -231,22 +185,14 @@ function Dashboard({ email }: { email: string }) {
   const displayStatus = useCallback(
     (r: Registration): DisplayStatus => {
       if (r.status !== "pending" || !workshop) return r.status;
-      const expiresAt =
-        new Date(r.created_at).getTime() + workshop.hold_hours * 3600_000;
+      const expiresAt = new Date(r.created_at).getTime() + workshop.hold_hours * 3600_000;
       return Date.now() > expiresAt ? "expired" : "pending";
     },
     [workshop],
   );
 
   const stats = useMemo(() => {
-    const s = {
-      confirmed: 0,
-      pending: 0,
-      expired: 0,
-      cancelled: 0,
-      collected: 0,
-      outstanding: 0,
-    };
+    const s = { confirmed: 0, pending: 0, expired: 0, cancelled: 0, collected: 0, outstanding: 0 };
     for (const r of registrations) {
       const status = displayStatus(r);
       s[status] += r.seats;
@@ -270,23 +216,15 @@ function Dashboard({ email }: { email: string }) {
     return registrations.filter(
       (r) =>
         (filter === "all" || displayStatus(r) === filter) &&
-        (!term ||
-          [r.full_name, r.ref, r.whatsapp, r.email ?? ""].some((x) =>
-            x.toLowerCase().includes(term),
-          )),
+        (!term || [r.full_name, r.ref, r.whatsapp, r.email ?? ""].some((x) => x.toLowerCase().includes(term))),
     );
   }, [registrations, filter, query, displayStatus]);
 
   async function setStatus(r: Registration, status: Status) {
     setBusyId(r.id);
     const previous = registrations;
-    setRegistrations((list) =>
-      list.map((x) => (x.id === r.id ? { ...x, status } : x)),
-    ); // optimistic
-    const { error } = await sb
-      .from("registrations")
-      .update({ status })
-      .eq("id", r.id);
+    setRegistrations((list) => list.map((x) => (x.id === r.id ? { ...x, status } : x))); // optimistic
+    const { error } = await sb.from("registrations").update({ status }).eq("id", r.id);
     setBusyId(null);
     if (error) {
       setRegistrations(previous);
@@ -295,26 +233,12 @@ function Dashboard({ email }: { email: string }) {
   }
 
   function downloadCsv() {
-    const columns = [
-      "ref",
-      "full_name",
-      "whatsapp",
-      "email",
-      "seats",
-      "amount",
-      "status",
-      "note",
-      "created_at",
-    ] as const;
+    const columns = ["ref", "full_name", "whatsapp", "email", "seats", "amount", "status", "note", "created_at"] as const;
     const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = registrations.map((r) =>
-      columns
-        .map((c) => escape(c === "status" ? displayStatus(r) : r[c]))
-        .join(","),
+      columns.map((c) => escape(c === "status" ? displayStatus(r) : r[c])).join(","),
     );
-    const blob = new Blob(["﻿" + [columns.join(","), ...rows].join("\n")], {
-      type: "text/csv;charset=utf-8",
-    });
+    const blob = new Blob(["﻿" + [columns.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
     const link = Object.assign(document.createElement("a"), {
       href: URL.createObjectURL(blob),
       download: `registrations-${workshopId}.csv`,
@@ -345,20 +269,14 @@ function Dashboard({ email }: { email: string }) {
       </Shell>
     );
 
-  const available = workshop
-    ? Math.max(0, workshop.capacity - stats.confirmed - stats.pending)
-    : 0;
+  const available = workshop ? Math.max(0, workshop.capacity - stats.confirmed - stats.pending) : 0;
 
   return (
     <Shell right={account}>
       <div className="a-head">
         <div>
           {workshops.length > 1 ? (
-            <select
-              className="a-select"
-              value={workshopId}
-              onChange={(e) => setWorkshopId(e.target.value)}
-            >
+            <select className="a-select" value={workshopId} onChange={(e) => setWorkshopId(e.target.value)}>
               {workshops.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
@@ -368,60 +286,32 @@ function Dashboard({ email }: { email: string }) {
           ) : (
             <h1>{workshop?.name ?? "Taller"}</h1>
           )}
-          {workshop && !workshop.is_open && (
-            <span className="a-badge cancelled">Registro cerrado</span>
-          )}
+          {workshop && !workshop.is_open && <span className="a-badge cancelled">Registro cerrado</span>}
         </div>
         <div className="a-actions">
           <button className="a-ghost" onClick={load}>
             Actualizar
           </button>
-          <button
-            className="a-ghost"
-            onClick={downloadCsv}
-            disabled={!registrations.length}
-          >
+          <button className="a-ghost" onClick={downloadCsv} disabled={!registrations.length}>
             Descargar CSV
           </button>
-          <button
-            className="a-ghost"
-            onClick={() => setShowSettings((v) => !v)}
-            aria-expanded={showSettings}
-          >
+          <button className="a-ghost" onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings}>
             Ajustes
           </button>
         </div>
       </div>
 
-      {workshop && showSettings && (
-        <Settings workshop={workshop} onSaved={load} />
-      )}
+      {workshop && showSettings && <Settings workshop={workshop} onSaved={load} />}
 
       {workshop && (
         <section className="a-stats">
-          <Stat
-            value={`${stats.confirmed}`}
-            total={workshop.capacity}
-            label="lugares confirmados"
-            accent
-          />
+          <Stat value={`${stats.confirmed}`} total={workshop.capacity} label="lugares confirmados" accent />
           <Stat value={`${stats.pending}`} label="por confirmar" />
           <Stat value={`${available}`} label="libres" />
-          <Stat
-            value={money(stats.collected)}
-            label={`cobrado · ${money(stats.outstanding)} por cobrar`}
-          />
+          <Stat value={money(stats.collected)} label={`cobrado · ${money(stats.outstanding)} por cobrar`} />
           <div className="a-bar" aria-hidden="true">
-            <i
-              style={{
-                width: `${(stats.confirmed / workshop.capacity) * 100}%`,
-              }}
-              className="confirmed"
-            />
-            <i
-              style={{ width: `${(stats.pending / workshop.capacity) * 100}%` }}
-              className="pending"
-            />
+            <i style={{ width: `${(stats.confirmed / workshop.capacity) * 100}%` }} className="confirmed" />
+            <i style={{ width: `${(stats.pending / workshop.capacity) * 100}%` }} className="pending" />
           </div>
         </section>
       )}
@@ -451,11 +341,7 @@ function Dashboard({ email }: { email: string }) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="a-empty">
-          {registrations.length
-            ? "Nada con este filtro."
-            : "Todavía no hay registros."}
-        </p>
+        <p className="a-empty">{registrations.length ? "Nada con este filtro." : "Todavía no hay registros."}</p>
       ) : (
         <ul className="a-list">
           {visible.map((r) => {
@@ -465,15 +351,10 @@ function Dashboard({ email }: { email: string }) {
               <li key={r.id} className={`a-item ${status}`}>
                 <div className="a-info">
                   <div className="a-name">
-                    <b>{r.full_name}</b>{" "}
-                    <span className={`a-badge ${status}`}>
-                      {STATUS_LABELS[status]}
-                    </span>
+                    <b>{r.full_name}</b> <span className={`a-badge ${status}`}>{STATUS_LABELS[status]}</span>
                   </div>
                   <div className="a-meta">
-                    <code>{r.ref}</code> · {r.seats}{" "}
-                    {r.seats === 1 ? "lugar" : "lugares"} ·{" "}
-                    {formatMxn(r.amount)} ·{" "}
+                    <code>{r.ref}</code> · {r.seats} {r.seats === 1 ? "lugar" : "lugares"} · {formatMxn(r.amount)} ·{" "}
                     {dateFormat.format(new Date(r.created_at))}
                   </div>
                   <div className="a-meta">
@@ -484,11 +365,7 @@ function Dashboard({ email }: { email: string }) {
                 </div>
                 <div className="a-buttons">
                   {status !== "confirmed" && status !== "cancelled" && (
-                    <button
-                      className="btn"
-                      disabled={busy}
-                      onClick={() => setStatus(r, "confirmed")}
-                    >
+                    <button className="btn" disabled={busy} onClick={() => setStatus(r, "confirmed")}>
                       Confirmar pago
                     </button>
                   )}
@@ -518,11 +395,7 @@ function Dashboard({ email }: { email: string }) {
                     </a>
                   )}
                   {status === "cancelled" ? (
-                    <button
-                      className="a-ghost"
-                      disabled={busy}
-                      onClick={() => setStatus(r, "pending")}
-                    >
+                    <button className="a-ghost" disabled={busy} onClick={() => setStatus(r, "pending")}>
                       Reactivar
                     </button>
                   ) : (
@@ -530,18 +403,13 @@ function Dashboard({ email }: { email: string }) {
                       className="a-ghost danger"
                       disabled={busy}
                       onClick={() => {
-                        if (confirmCancelId !== r.id)
-                          return setConfirmCancelId(r.id);
+                        if (confirmCancelId !== r.id) return setConfirmCancelId(r.id);
                         setConfirmCancelId(null);
                         setStatus(r, "cancelled");
                       }}
-                      onBlur={() =>
-                        setConfirmCancelId((id) => (id === r.id ? null : id))
-                      }
+                      onBlur={() => setConfirmCancelId((id) => (id === r.id ? null : id))}
                     >
-                      {confirmCancelId === r.id
-                        ? "¿Seguro? Sí, cancelar"
-                        : "Cancelar"}
+                      {confirmCancelId === r.id ? "¿Seguro? Sí, cancelar" : "Cancelar"}
                     </button>
                   )}
                 </div>
@@ -554,17 +422,7 @@ function Dashboard({ email }: { email: string }) {
   );
 }
 
-function Stat({
-  value,
-  total,
-  label,
-  accent,
-}: {
-  value: string;
-  total?: number;
-  label: string;
-  accent?: boolean;
-}) {
+function Stat({ value, total, label, accent }: { value: string; total?: number; label: string; accent?: boolean }) {
   return (
     <div className={`a-stat${accent ? " accent" : ""}`}>
       <b>
@@ -576,23 +434,13 @@ function Stat({
   );
 }
 
-function Settings({
-  workshop,
-  onSaved,
-}: {
-  workshop: Workshop;
-  onSaved: () => void;
-}) {
+function Settings({ workshop, onSaved }: { workshop: Workshop; onSaved: () => void }) {
   const [draft, setDraft] = useState(workshop);
   const [message, setMessage] = useState("");
   useEffect(() => setDraft(workshop), [workshop]);
 
-  const bindNumber =
-    (field: keyof Workshop) => (e: { target: { value: string } }) =>
-      setDraft((d) => ({
-        ...d,
-        [field]: Math.max(0, Number(e.target.value) || 0),
-      }));
+  const bindNumber = (field: keyof Workshop) => (e: { target: { value: string } }) =>
+    setDraft((d) => ({ ...d, [field]: Math.max(0, Number(e.target.value) || 0) }));
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -615,47 +463,25 @@ function Settings({
     <form className="a-settings" onSubmit={handleSubmit}>
       <label>
         <span>Cupo total</span>
-        <input
-          type="number"
-          min={1}
-          value={draft.capacity}
-          onChange={bindNumber("capacity")}
-        />
+        <input type="number" min={1} value={draft.capacity} onChange={bindNumber("capacity")} />
       </label>
       <label>
         <span>Apartado por lugar (MXN)</span>
-        <input
-          type="number"
-          min={0}
-          value={draft.deposit}
-          onChange={bindNumber("deposit")}
-        />
+        <input type="number" min={0} value={draft.deposit} onChange={bindNumber("deposit")} />
       </label>
       <label>
         <span>Máx. lugares por persona</span>
-        <input
-          type="number"
-          min={1}
-          value={draft.max_per_person}
-          onChange={bindNumber("max_per_person")}
-        />
+        <input type="number" min={1} value={draft.max_per_person} onChange={bindNumber("max_per_person")} />
       </label>
       <label>
         <span>Horas para pagar</span>
-        <input
-          type="number"
-          min={1}
-          value={draft.hold_hours}
-          onChange={bindNumber("hold_hours")}
-        />
+        <input type="number" min={1} value={draft.hold_hours} onChange={bindNumber("hold_hours")} />
       </label>
       <label className="a-switch">
         <input
           type="checkbox"
           checked={draft.is_open}
-          onChange={(e) =>
-            setDraft((d) => ({ ...d, is_open: e.target.checked }))
-          }
+          onChange={(e) => setDraft((d) => ({ ...d, is_open: e.target.checked }))}
         />
         <span>Registro abierto</span>
       </label>
